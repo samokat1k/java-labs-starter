@@ -1,12 +1,15 @@
 package edu.course.lab08;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.stream.Stream;
 
-/** Обработка набора независимых задач. */
 public final class BatchProcessor<T, R> {
 
     public List<TaskResult<R>> processSequentially(
@@ -46,6 +49,7 @@ public final class BatchProcessor<T, R> {
                 results.add(TaskResult.success(i, value));
             } catch (ExecutionException e) {
                 Throwable cause = e.getCause();
+
                 Exception error = cause instanceof Exception
                         ? (Exception) cause
                         : new RuntimeException(cause);
@@ -55,5 +59,17 @@ public final class BatchProcessor<T, R> {
         }
 
         return results;
+    }
+}
+
+class TextFileCounter implements TaskFunction<Path, Integer> {
+
+    @Override
+    public Integer apply(Path file) throws IOException {
+        try (Stream<String> lines = Files.lines(file)) {
+            return (int) lines
+                    .filter(line -> !line.isBlank())
+                    .count();
+        }
     }
 }
